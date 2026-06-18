@@ -82,8 +82,9 @@
 [tag]
     sort = -version:refname
 
+# Fetch/clone public repos over HTTPS (no auth); push over SSH.
 [url "git@github.com:"]
-    insteadOf = https://github.com/
+    pushInsteadOf = https://github.com/
 
 [safe]
     directory = *
