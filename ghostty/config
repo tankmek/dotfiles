@@ -1,0 +1,16 @@
+keybind = global:cmd+grave_accent=toggle_quick_terminal
+
+# iTerm2-style copy-on-select to system clipboard
+copy-on-select = clipboard
+
+# Theme
+theme = Gruvbox Dark Hard
+font-family = MapleMono Nerd Font
+font-size = 12
+
+# Aesthetics
+background-opacity = 1.0
+background-blur = true
+macos-titlebar-style = hidden
+window-padding-x = 12
+window-padding-y = 12

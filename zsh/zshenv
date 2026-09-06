@@ -27,7 +27,7 @@ fi
 # Pyenv (only if installed)
 if [[ -d "$HOME/.pyenv" ]]; then
   export PYENV_ROOT="$HOME/.pyenv"
-  path=($PYENV_ROOT/bin $path)
+  path=($PYENV_ROOT/bin $PYENV_ROOT/shims $path)
 fi
 
 # Go (only if go/bin exists)
