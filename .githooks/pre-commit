@@ -1,0 +1,40 @@
+#!/bin/sh
+# Leak guard: this repository is public, so refuse commits that look like work material.
+#
+# 1. File names: anything named m_* or *.local belongs in the private overlay repository.
+# 2. Content: added lines are checked against .leak-patterns in the repository root, one
+#    extended regular expression per line (blank lines and # comments are skipped). That
+#    file is ignored by git, so the patterns themselves are never published.
+#
+# Turned on per clone by link.py --apply (git config core.hooksPath .githooks).
+# To bypass once, on purpose: git commit --no-verify
+
+root=$(git rev-parse --show-toplevel) || exit 1
+fail=0
+
+names=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)m_[^/]*$|\.local$')
+if [ -n "$names" ]; then
+    echo "leak guard: these files belong in the overlay repository, not here:" >&2
+    echo "$names" | sed 's/^/  /' >&2
+    fail=1
+fi
+
+patterns="$root/.leak-patterns"
+if [ -f "$patterns" ]; then
+    cleaned=$(mktemp)
+    trap 'rm -f "$cleaned"' EXIT
+    grep -v -E '^[[:space:]]*(#|$)' "$patterns" > "$cleaned"
+    if [ -s "$cleaned" ]; then
+        hits=$(git diff --cached -U0 --diff-filter=ACMR | grep '^+' | grep -v '^+++' \
+            | grep -n -i -E -f "$cleaned")
+        if [ -n "$hits" ]; then
+            echo "leak guard: added lines match .leak-patterns:" >&2
+            echo "$hits" | cut -c1-160 | sed 's/^/  /' >&2
+            fail=1
+        fi
+    fi
+else
+    echo "leak guard: no .leak-patterns file, checking file names only" >&2
+fi
+
+exit $fail

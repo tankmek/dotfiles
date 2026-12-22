@@ -45,3 +45,6 @@ fi
 if [[ -f "$HOME/.config/ripgrep/config" ]]; then
   export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
 fi
+
+# Machine-specific environment, never tracked here (see README: work overlay)
+[[ -r "$HOME/.zshenv.local" ]] && source "$HOME/.zshenv.local"
