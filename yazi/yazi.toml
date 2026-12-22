@@ -1,0 +1,34 @@
+[manager]
+ratio = [1, 4, 3]
+sort_by = "natural"
+sort_dir_first = true
+show_hidden = true
+scrolloff = 5
+mouse_events = ["click", "scroll", "touch", "move"]
+
+[preview]
+image_filter = "lanczos3"
+max_width = 600
+max_height = 900
+
+[tasks]
+micro_workers = 10
+macro_workers = 5
+
+[opener]
+edit = [
+  { run = '${EDITOR:-vim} "$@"', block = true, for = "unix" },
+]
+open = [
+  { run = 'open "$@"', for = "macos" },
+]
+
+[[plugin.prepend_fetchers]]
+id  = "git"
+url = "*"
+run = "git"
+
+[[plugin.prepend_fetchers]]
+id  = "git"
+url = "*/"
+run = "git"
