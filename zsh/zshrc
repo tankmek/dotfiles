@@ -120,7 +120,7 @@ check_and_set_pyenv() {
 alias set_pyenv='check_and_set_pyenv'
 
 # List directory on cd (zsh-native hook, only fires in interactive shells)
-chpwd() { eza --icons --group-directories-first --git-ignore }
+chpwd() { [[ -o interactive ]] && eza --icons --group-directories-first --git-ignore }
 
 # ========================================
 # Syntax Highlighting
@@ -182,3 +182,12 @@ function y() {
     [ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
     rm -f -- "$tmp"
 }
+
+# ========================================
+# Bun (only if installed)
+# ========================================
+if [[ -d "$HOME/.bun" ]]; then
+  export BUN_INSTALL="$HOME/.bun"
+  path=($BUN_INSTALL/bin $path)
+  [[ -s "$BUN_INSTALL/_bun" ]] && source "$BUN_INSTALL/_bun"
+fi
