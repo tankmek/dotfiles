@@ -2,8 +2,11 @@ __pycache__/
 *.pyc
 CLAUDE.md
 .claude/
+tmux/plugins/
 
 # Work and machine-specific files belong in the overlay repo, not here
 m_*
+*.work
+*.work.*
 *.local
 .leak-patterns

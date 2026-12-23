@@ -86,9 +86,6 @@
 [url "git@github.com:"]
     pushInsteadOf = https://github.com/
 
-[safe]
-    directory = *
-
 # OS-specific settings (credential helpers, etc.)
 [includeIf "gitdir:/Users/"]
     path = ~/.gitconfig-macos
@@ -96,7 +93,7 @@
 [includeIf "gitdir:/home/"]
     path = ~/.gitconfig-linux
 
-# Machine-specific settings, never tracked here. Loaded last so it can override
-# anything above, such as [user] on a work machine. Git skips it when missing.
+# Optional work overlay, never tracked here. Loaded last so it can override
+# anything above, such as [user] or a remote insteadOf. Git skips it when missing.
 [include]
-    path = ~/.gitconfig.local
+    path = ~/.gitconfig.work

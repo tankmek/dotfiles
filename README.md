@@ -42,61 +42,49 @@ should read `ok`.
 ## Work overlay
 
 Work files are kept in a second repository, `~/dotfiles-work`, hosted only where work
-material is allowed and cloned only on the work machine. It has no remote on this
-repository's host, so a stray `git push` cannot publish it.
+material is allowed and cloned only on the work machine. It installs its own files. This
+repository never links them; it only reads these optional files when they exist:
 
-Layout that `link.py` understands:
-
-| In `~/dotfiles-work` | Linked to | Used for |
+| File | Read by | When |
 |---|---|---|
-| `zsh/custom/m_*.zsh` | `$ZSH_CUSTOM/` | Work aliases and functions |
-| `gitconfig.local` | `~/.gitconfig.local` | Work git identity and settings |
-| `zshenv.local` | `~/.zshenv.local` | Work environment variables |
+| `~/.zshenv.work` | `zshenv` | Every shell, last |
+| `~/.zprofile.work` | `zprofile` | Once per login, last |
+| `~/.zshrc.work.pre` | `zshrc` | Before Oh My Zsh loads (plugins, fpath, zstyle) |
+| `~/.zshrc.work` | `zshrc` | Last |
+| `$ZSH_CUSTOM/m_*.zsh` | Oh My Zsh | With the other custom files, after `aliases.zsh` |
+| `~/.gitconfig.work` | `gitconfig` | Last, so it can override `[user]` and URLs |
+| `~/.tmux.work.conf` | `tmux.conf` | Before TPM starts (plugin options) |
+| `~/.tmux.work.post.conf` | `tmux.conf` | After TPM |
+| `~/.visidatarc.work` | `visidatarc` | Last |
+| `~/.visidata/plugins/*` | `visidatarc` imports | A real folder, so both repositories can add plugins |
 
-How the pieces meet:
+Nothing breaks when a file is missing, which is the normal state on a personal machine.
 
-- Oh My Zsh sources every `$ZSH_CUSTOM/*.zsh` in alphabetical order, so `aliases.zsh`
-  from this repository loads first and `m_aliases.zsh` can override it. The `m_` prefix
-  keeps the names from colliding; `link.py` stops if both repositories claim one name.
-- `gitconfig` ends with an include of `~/.gitconfig.local`, so the overlay can override
-  `[user]`. Git skips the include when the file is missing.
-- `zshenv` sources `~/.zshenv.local` when it exists.
+## The work machine only pulls
 
-Set up on the work machine:
+Shared files are changed on a personal machine and pulled at work, never the other way.
+To hold that line, make the work clone refuse commits:
 
 ```sh
-mkdir -p ~/dotfiles-work/zsh/custom && cd ~/dotfiles-work && git init -b main
-mv ~/.oh-my-zsh/custom/m_*.zsh zsh/custom/
-printf '[user]\n    email = WORK_ADDRESS\n' > gitconfig.local
-git add -A && git commit -m "Start work overlay"
-python3 ~/dotfiles/link.py --apply
+cd ~/dotfiles
+python3 link.py --apply              # links, and turns the hook on
+git config dotfiles.readonly true    # every commit here now fails with a reminder
 ```
 
-Check: `ls -l ~/.oh-my-zsh/custom/m_*.zsh` shows links into `~/dotfiles-work`, and
-`git config user.email` prints the work address.
+Updating at work is then `git pull`. A change that is only for work goes in
+`~/dotfiles-work`. A change that should be shared is made on a personal machine.
 
 ## Leak guard
 
 `link.py --apply` points the clone at `.githooks/`. The pre-commit hook refuses:
 
-- files named `m_*` or `*.local` (also listed in `.gitignore`)
+- every commit, in a clone where `dotfiles.readonly` is `true`
+- files named `m_*`, `*.work`, `*.work.*` or `*.local` (also listed in `.gitignore`)
 - added lines that match a pattern in `.leak-patterns`, an untracked file in the
   repository root with one extended regular expression per line
 
 Create `.leak-patterns` on each machine that commits here, for example with internal host
 names or project names. The patterns are never committed.
-
-## Changing shared files from the work machine
-
-The work machine clones over HTTPS and needs no GitHub credentials to pull. Opening a
-pull request does need a GitHub login, so to send a change back without one, commit it
-locally and export it as a patch:
-
-```sh
-git format-patch origin/main --stdout > ~/dotfiles-change.patch
-```
-
-Apply it on a personal machine with `git am < dotfiles-change.patch`, then push from there.
 
 ## Key Tools
 

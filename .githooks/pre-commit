@@ -1,7 +1,10 @@
 #!/bin/sh
 # Leak guard: this repository is public, so refuse commits that look like work material.
 #
-# 1. File names: anything named m_* or *.local belongs in the private overlay repository.
+# 0. Read-only clones: where "git config dotfiles.readonly true" is set, every commit is
+#    refused. Set it on a machine that should only ever pull, such as a work computer.
+# 1. File names: anything named m_*, *.work, *.work.* or *.local belongs in the private
+#    overlay repository.
 # 2. Content: added lines are checked against .leak-patterns in the repository root, one
 #    extended regular expression per line (blank lines and # comments are skipped). That
 #    file is ignored by git, so the patterns themselves are never published.
@@ -10,9 +13,15 @@
 # To bypass once, on purpose: git commit --no-verify
 
 root=$(git rev-parse --show-toplevel) || exit 1
+
+if [ "$(git config --bool dotfiles.readonly)" = "true" ]; then
+    echo "leak guard: this clone is read-only (dotfiles.readonly). Make the change on a" >&2
+    echo "personal machine and pull it here. Work-only changes go in the overlay." >&2
+    exit 1
+fi
 fail=0
 
-names=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)m_[^/]*$|\.local$')
+names=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)m_[^/]*$|\.work(\.[^/]*)?$|\.local$')
 if [ -n "$names" ]; then
     echo "leak guard: these files belong in the overlay repository, not here:" >&2
     echo "$names" | sed 's/^/  /' >&2

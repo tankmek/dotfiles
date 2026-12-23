@@ -1,5 +1,5 @@
 import sys, os
-from visidata import vd
+from visidata import vd, BaseSheet
 
 # ── Themes & plugins ────────────────────────────────────────────────────
 _plugins = os.path.join(os.path.expanduser('~/.visidata'), 'plugins')
@@ -8,6 +8,7 @@ if _plugins not in sys.path:
 
 import gruvbox_themes
 import dfir
+import vd_utils
 
 options.theme = "gruvbox_patina"
 
@@ -16,3 +17,14 @@ options.disp_date_fmt = '%Y-%m-%d %H:%M:%S'
 options.disp_float_fmt = '{:,.0f}'    # thousands separators (byte counts, event IDs)
 options.quitguard = True              # confirm before quit during investigations
 options.max_rows = 10000  # Only load first 10k rows initially (press 'gL' to load all)
+
+# ── Clipboard integration (only when inside tmux) ────────────────────────
+if os.environ.get('TMUX'):
+    options.clipboard_copy_cmd = 'tmux load-buffer -w -'
+    options.clipboard_paste_cmd = 'tmux save-buffer -'
+
+# ── Optional Work Overlay ────────────────────────────────────────────────
+_work_rc = os.path.expanduser('~/.visidatarc.work')
+if os.path.isfile(_work_rc):
+    with open(_work_rc) as _f:
+        exec(compile(_f.read(), _work_rc, 'exec'))

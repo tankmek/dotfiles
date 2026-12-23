@@ -1,10 +1,20 @@
 # ========================================
+# Non-login shells
+# ========================================
+# zprofile (Homebrew, pyenv, work profile) runs once per login. Terminals that
+# start a non-login shell, such as remote desktops, skip it, so load it here
+# unless a parent shell already did.
+typeset -U path
+[[ -o login || -n "$_ZPROFILE_DONE" ]] || source "$HOME/.zprofile"
+
+# ========================================
 # Oh My Zsh Core Setup
 # ========================================
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="robbyrussell"
 zstyle ':omz:update' mode disabled
-export ZSH_COMPDUMP="$XDG_CACHE_HOME/zsh/.zcompdump-$ZSH_VERSION"
+export ZSH_COMPDUMP="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/.zcompdump-$ZSH_VERSION"
+mkdir -p "${ZSH_COMPDUMP:h}"
 
 # ========================================
 # Plugins
@@ -14,7 +24,6 @@ plugins=(
   fzf
   fzf-tab
   git
-  zoxide
   zsh-autosuggestions
   colored-man-pages
   history
@@ -23,7 +32,7 @@ plugins=(
 )
 
 # ========================================
-# Dynamic Binary Detection
+# Dynamic Binary Detection (Debian/Ubuntu shims)
 # ========================================
 if command -v fdfind >/dev/null 2>&1; then
   _fd="fdfind"
@@ -57,8 +66,10 @@ zstyle ':completion:*:*:*:*:descriptions' format '%F{yellow}-- [%d] --%f'
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 zstyle ':completion:*' menu select
 zstyle ':completion:*' use-cache on
-zstyle ':completion:*' cache-path "$XDG_CACHE_HOME/zsh/zcompcache"
-zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
+if command -v eza >/dev/null 2>&1; then
+  zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+fi
 zstyle ':fzf-tab:*' fzf-flags \
   --height=40% \
   --layout=reverse \
@@ -66,12 +77,20 @@ zstyle ':fzf-tab:*' fzf-flags \
   --color=fg:1,fg+:2 \
   --bind=tab:accept
 
-fpath+=${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src
+# zsh-completions (only where the plugin is installed)
+_zsh_completions="${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src"
+[[ -d "$_zsh_completions" ]] && fpath+=$_zsh_completions
+unset _zsh_completions
+
+# Optional pre-OMZ work hook (can append to plugins=(...), fpath, zstyle)
+if [[ -f "$HOME/.zshrc.work.pre" ]]; then
+  source "$HOME/.zshrc.work.pre"
+fi
 
 # ========================================
 # Load Oh My Zsh
 # ========================================
-if [ -f "$ZSH/oh-my-zsh.sh" ]; then
+if [[ -f "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 else
   echo "Error: Oh My Zsh not found at $ZSH" >&2
@@ -82,10 +101,12 @@ fi
 # ========================================
 rg-fzf() {
   local query="${1:-}"
+  local bat_bin="${_bat:-bat}"
+  command -v batcat >/dev/null 2>&1 && bat_bin="batcat"
   rg --color=always --line-number --no-heading --smart-case "${query}" |
     fzf --ansi \
         --delimiter ':' \
-        --preview "$_bat --style=numbers --color=always --highlight-line {2} {1}" \
+        --preview "$bat_bin --style=numbers --color=always --highlight-line {2} {1}" \
         --preview-window 'right:60%:+{2}-/2' \
         --bind "enter:become(${EDITOR:-vim} {1} +{2})"
 }
@@ -112,34 +133,22 @@ check_and_set_pyenv() {
   fi
   local current_env
   current_env=$(pyenv version-name 2>/dev/null)
-  if [ "$current_env" != "$target_env" ]; then
+  if [[ "$current_env" != "$target_env" ]]; then
     echo "Switching pyenv local version to $target_env..."
     pyenv local "$target_env"
   fi
 }
 alias set_pyenv='check_and_set_pyenv'
 
-# List directory on cd (zsh-native hook, only fires in interactive shells)
-chpwd() { [[ -o interactive ]] && eza --icons --group-directories-first --git-ignore }
+# List directory on cd (interactive shells only, and only where eza exists)
+if command -v eza >/dev/null 2>&1; then
+  chpwd() { [[ -o interactive ]] && eza --icons --group-directories-first --git-ignore }
+fi
 
 # ========================================
-# Syntax Highlighting
+# Autosuggestions
 # ========================================
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=60'
-
-COMMAND_COLOR='fg=82,bold'
-typeset -A ZSH_HIGHLIGHT_STYLES
-ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=204,bold'
-ZSH_HIGHLIGHT_STYLES[command]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[builtin]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[hashed-command]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[function]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[precommand]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[alias]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[suffix-alias]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[global-alias]=$COMMAND_COLOR
-ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=011'
-ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=011'
 
 # ========================================
 # History
@@ -147,7 +156,6 @@ ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=011'
 HISTSIZE=50000
 SAVEHIST=50000
 HISTFILE=~/.zsh_history
-HISTDUP=erase
 setopt appendhistory
 setopt sharehistory
 setopt hist_ignore_space
@@ -176,11 +184,13 @@ fi
 # Yazi File Manager
 # ========================================
 function y() {
-    local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-    command yazi "$@" --cwd-file="$tmp"
-    IFS= read -r -d '' cwd < "$tmp"
-    [ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
-    rm -f -- "$tmp"
+  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+  trap 'rm -f -- "$tmp"' EXIT INT TERM
+  command yazi "$@" --cwd-file="$tmp"
+  IFS= read -r -d '' cwd < "$tmp"
+  [[ "$cwd" != "$PWD" && -d "$cwd" ]] && builtin cd -- "$cwd"
+  rm -f -- "$tmp"
+  trap - EXIT INT TERM
 }
 
 # ========================================
@@ -190,4 +200,11 @@ if [[ -d "$HOME/.bun" ]]; then
   export BUN_INSTALL="$HOME/.bun"
   path=($BUN_INSTALL/bin $path)
   [[ -s "$BUN_INSTALL/_bun" ]] && source "$BUN_INSTALL/_bun"
+fi
+
+# ========================================
+# Optional Work Overlay
+# ========================================
+if [[ -f "$HOME/.zshrc.work" ]]; then
+  source "$HOME/.zshrc.work"
 fi

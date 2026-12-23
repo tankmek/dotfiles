@@ -4,11 +4,17 @@
 # ========================================
 typeset -U path
 
-export EDITOR="vim"
-export VISUAL="$EDITOR"
 export LC_ALL=en_US.UTF-8
 export LANG=en_US.UTF-8
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+export COLORTERM="${COLORTERM:-truecolor}"
+
+# Per-user terminfo (where Ghostty's ssh-terminfo installs its entry). Left alone
+# when the terminal already set TERMINFO, as Ghostty does locally on macOS.
+if [[ -z "$TERMINFO" && -d "$HOME/.terminfo" ]]; then
+  export TERMINFO="$HOME/.terminfo"
+  export TERMINFO_DIRS="$HOME/.terminfo:/usr/share/terminfo"
+fi
 
 # Base PATH (universally valid directories)
 path=(
@@ -17,6 +23,14 @@ path=(
   /usr/local/bin
   $path
 )
+
+# Editor: nvim where it is installed, vim everywhere else
+if (( $+commands[nvim] )) || [[ -x /opt/homebrew/bin/nvim ]]; then
+  export EDITOR="nvim"
+else
+  export EDITOR="vim"
+fi
+export VISUAL="$EDITOR"
 
 # Homebrew flags (only if brew exists)
 if [[ -x /opt/homebrew/bin/brew ]]; then
@@ -41,10 +55,16 @@ if [[ -d "$HOME/.cargo/bin" ]]; then
   path+=$HOME/.cargo/bin
 fi
 
+# .NET runtime (only if installed)
+if [[ -d "$HOME/.dotnet" ]]; then
+  export DOTNET_ROOT="$HOME/.dotnet"
+  path=($DOTNET_ROOT $path)
+fi
+
 # Ripgrep config (only if config file exists)
 if [[ -f "$HOME/.config/ripgrep/config" ]]; then
   export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
 fi
 
-# Machine-specific environment, never tracked here (see README: work overlay)
-[[ -r "$HOME/.zshenv.local" ]] && source "$HOME/.zshenv.local"
+# Optional work overlay
+[[ -r "$HOME/.zshenv.work" ]] && source "$HOME/.zshenv.work"

@@ -213,3 +213,4 @@ augroup END
 " Quick mappings
 nnoremap <Leader>ln :set relativenumber!<CR>
 nnoremap <Leader>p :set paste!<CR>
+nnoremap <leader>bqc ggOSELECT COUNT(*) AS FinalOutputRows FROM (<Esc>Go)<Esc>

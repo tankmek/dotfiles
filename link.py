@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Link these dotfiles, and an optional private overlay, into the home directory.
+"""Link these dotfiles into the home directory.
 
 Run with no arguments to see what would happen. Run with --apply to create the links.
 
-    link.py                      # dry run
-    link.py --apply              # create links, turn on the pre-commit leak guard
-    link.py --overlay ~/dotfiles-work --apply
+    link.py            # dry run
+    link.py --apply    # create links, turn on the pre-commit leak guard
 
-The overlay is a second repository that holds machine-specific or work files and is never
-pushed to this repository's remote. It is linked only when its folder exists. Layout:
+Only files from this repository are linked. Work files come from a separate private
+repository that installs itself; this repository only reads the optional files it
+provides (~/.zshrc.work, ~/.gitconfig.work and so on, listed in the README).
 
-    zsh/custom/*.zsh   -> $ZSH_CUSTOM/        (for example m_aliases.zsh)
-    gitconfig.local    -> ~/.gitconfig.local
-    zshenv.local       -> ~/.zshenv.local
+VisiData plugins are linked one by one into ~/.visidata/plugins, which stays a real
+folder so that plugins from the work repository can sit next to them.
 
 An existing file that differs from the repository's copy is never replaced; it is reported
 as blocked so the owner can decide what to do with it. A regular file whose content is
@@ -30,9 +29,8 @@ REPO = Path(__file__).resolve().parent
 HOME = Path.home()
 CONFIG = HOME / ".config"
 ZSH_CUSTOM = Path(os.environ.get("ZSH_CUSTOM", HOME / ".oh-my-zsh" / "custom"))
-DEFAULT_OVERLAY = HOME / "dotfiles-work"
 
-# Repository path -> link location. Folders listed here are linked whole.
+# Repository path -> link location.
 LINKS = {
     "zsh/zshenv": HOME / ".zshenv",
     "zsh/zprofile": HOME / ".zprofile",
@@ -43,7 +41,6 @@ LINKS = {
     "ghostty/config": CONFIG / "ghostty" / "config",
     "ripgrep/config": CONFIG / "ripgrep" / "config",
     "visidata/visidatarc": HOME / ".visidatarc",
-    "visidata": HOME / ".visidata",
     "yazi/init.lua": CONFIG / "yazi" / "init.lua",
     "yazi/keymap.toml": CONFIG / "yazi" / "keymap.toml",
     "yazi/package.toml": CONFIG / "yazi" / "package.toml",
@@ -53,49 +50,33 @@ OS_LINKS = {
     "darwin": {"gitconfig-macos": HOME / ".gitconfig-macos"},
     "linux": {"gitconfig-linux": HOME / ".gitconfig-linux"},
 }
-OVERLAY_LINKS = {
-    "gitconfig.local": HOME / ".gitconfig.local",
-    "zshenv.local": HOME / ".zshenv.local",
-}
 
 
-def planned_links(overlay: Path) -> list[tuple[Path, Path]]:
-    """Return (link, target) pairs for this repository and, if present, the overlay."""
+def planned_links() -> list[tuple[Path, Path]]:
+    """Return (link, target) pairs for every file this repository provides."""
     wanted = dict(LINKS)
     wanted.update(OS_LINKS.get(sys.platform, {}))
     pairs = [(link, REPO / source) for source, link in wanted.items()]
-    pairs += custom_zsh_links(REPO)
-    if overlay.is_dir():
-        pairs += [(link, overlay / source) for source, link in OVERLAY_LINKS.items()]
-        pairs += custom_zsh_links(overlay)
+    pairs += [(ZSH_CUSTOM / t.name, t) for t in sorted(REPO.glob("zsh/custom/*.zsh"))]
+    pairs += [
+        (HOME / ".visidata" / "plugins" / t.name, t)
+        for t in sorted(REPO.glob("visidata/plugins/*.py"))
+    ]
     return [(link, target) for link, target in pairs if target.exists()]
-
-
-def custom_zsh_links(root: Path) -> list[tuple[Path, Path]]:
-    """Return pairs linking every zsh/custom/*.zsh under root into $ZSH_CUSTOM."""
-    return [(ZSH_CUSTOM / target.name, target) for target in sorted(root.glob("zsh/custom/*.zsh"))]
 
 
 def link_state(link: Path, target: Path) -> str:
     """Classify a link as 'ok', 'missing', 'identical' or 'blocked'."""
+    if link.resolve() == target.resolve():
+        # Also true when a parent folder is itself a link into this repository.
+        return "ok"
     if link.is_symlink():
-        return "ok" if link.resolve() == target.resolve() else "blocked"
+        return "blocked"
     if not link.exists():
         return "missing"
     if link.is_file() and target.is_file() and filecmp.cmp(link, target, shallow=False):
         return "identical"
     return "blocked"
-
-
-def find_collisions(pairs: list[tuple[Path, Path]]) -> list[Path]:
-    """Return link locations claimed by more than one target."""
-    seen: dict[Path, Path] = {}
-    clashes = []
-    for link, target in pairs:
-        if link in seen and seen[link] != target:
-            clashes.append(link)
-        seen[link] = target
-    return clashes
 
 
 def enable_hooks(apply: bool) -> None:
@@ -122,25 +103,10 @@ def main() -> int:
     """Report or create the links; return 1 if anything is blocked."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--apply", action="store_true", help="create the links")
-    parser.add_argument(
-        "--overlay",
-        type=Path,
-        default=DEFAULT_OVERLAY,
-        help=f"private overlay repository (default: {DEFAULT_OVERLAY})",
-    )
     args = parser.parse_args()
-    overlay = args.overlay.expanduser()
-
-    pairs = planned_links(overlay)
-    print(f"overlay: {overlay} ({'found' if overlay.is_dir() else 'not present, skipped'})")
-    clashes = find_collisions(pairs)
-    for link in clashes:
-        print(f"COLLISION {link} is claimed by both this repository and the overlay")
-    if clashes:
-        return 1
 
     blocked = 0
-    for link, target in pairs:
+    for link, target in planned_links():
         state = link_state(link, target)
         if state == "blocked":
             blocked += 1

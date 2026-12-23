@@ -3,6 +3,9 @@
 # Heavier init that should NOT run in every subshell
 # ========================================
 
+# Lets zshrc tell that this file has run, for terminals that start non-login shells
+export _ZPROFILE_DONE=1
+
 # Homebrew environment — static equivalent of `brew shellenv`, avoiding a
 # ~0.35s subprocess (+ its internal path_helper) on every new terminal.
 # The prefix is fixed at /opt/homebrew on Apple Silicon, so this is safe.
@@ -19,4 +22,9 @@ fi
 if command -v pyenv >/dev/null 2>&1; then
   eval "$(pyenv init - --no-rehash zsh)"   # --no-rehash: skip slow per-login rehash
   eval "$(pyenv virtualenv-init - zsh)"    # kept: virtualenv auto-activation
+fi
+
+# Optional work overlay
+if [[ -f "$HOME/.zprofile.work" ]]; then
+  source "$HOME/.zprofile.work"
 fi
