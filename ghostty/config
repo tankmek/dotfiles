@@ -5,12 +5,11 @@ copy-on-select = clipboard
 
 # Theme
 theme = Gruvbox Dark Hard
-font-family = MapleMono Nerd Font
+font-family = Maple Mono NF
 font-size = 12
 
 # Aesthetics
 background-opacity = 1.0
-background-blur = true
 macos-titlebar-style = tabs
 window-padding-x = 12
 window-padding-y = 4

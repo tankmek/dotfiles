@@ -4,8 +4,16 @@
 # ========================================
 typeset -U path
 
-export LC_ALL=en_US.UTF-8
-export LANG=en_US.UTF-8
+# Locale: en_US.UTF-8 where it exists (always on macOS), else C.UTF-8, so a
+# minimal Linux container without en_US prints no locale warnings.
+if [[ "$OSTYPE" == darwin* ]] ||
+   locale -a 2>/dev/null | grep -qix 'en_US\.utf-\{0,1\}8'; then
+  export LANG=en_US.UTF-8
+else
+  export LANG=C.UTF-8
+fi
+export LC_ALL="$LANG"
+export LESSHISTFILE=-   # less keeps no search history in ~/.lesshst
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 export COLORTERM="${COLORTERM:-truecolor}"
 

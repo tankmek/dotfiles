@@ -1,4 +1,4 @@
-[manager]
+[mgr]
 ratio = [1, 4, 3]
 sort_by = "natural"
 sort_dir_first = true
@@ -11,24 +11,24 @@ image_filter = "lanczos3"
 max_width = 600
 max_height = 900
 
-[tasks]
-micro_workers = 10
-macro_workers = 5
-
 [opener]
 edit = [
   { run = '${EDITOR:-vim} "$@"', block = true, for = "unix" },
 ]
 open = [
-  { run = 'open "$@"', for = "macos" },
+  { run = 'open "$@"', desc = "Open", for = "macos" },
+  { run = 'xdg-open "$1"', desc = "Open", for = "linux" },
 ]
 
+# `id` is for Yazi up to 26.1.22, `group` for newer; each ignores the other
 [[plugin.prepend_fetchers]]
-id  = "git"
-url = "*"
-run = "git"
+id    = "git"
+url   = "*"
+run   = "git"
+group = "git"
 
 [[plugin.prepend_fetchers]]
-id  = "git"
-url = "*/"
-run = "git"
+id    = "git"
+url   = "*/"
+run   = "git"
+group = "git"

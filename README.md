@@ -21,7 +21,6 @@ separate private overlay repository (see [Work overlay](#work-overlay)).
 | `gitconfig` | Git config (delta pager, HTTPS fetch and SSH push for GitHub, ff-only) |
 | `gitconfig-macos` | macOS keychain credential helper |
 | `gpg.conf` | GPG agent settings |
-| `Brewfile` | Homebrew packages |
 | `.githooks/` | Pre-commit leak guard |
 | `archive/` | Legacy configs (ranger, i3, xfce4, fontconfig, old scripts) |
 
@@ -31,7 +30,6 @@ separate private overlay repository (see [Work overlay](#work-overlay)).
 git clone https://github.com/tankmek/dotfiles.git ~/dotfiles
 python3 ~/dotfiles/link.py            # dry run: shows what would be linked
 python3 ~/dotfiles/link.py --apply    # create the links, turn on the leak guard
-brew bundle --file ~/dotfiles/Brewfile   # optional
 ya pkg install                           # optional: yazi plugins from package.toml
 ```
 

@@ -23,11 +23,9 @@ plugins=(
   extract
   fzf
   fzf-tab
-  git
   zsh-autosuggestions
   colored-man-pages
   history
-  last-working-dir
   F-Sy-H
 )
 
@@ -74,7 +72,9 @@ zstyle ':fzf-tab:*' fzf-flags \
   --height=40% \
   --layout=reverse \
   --border \
-  --color=fg:1,fg+:2 \
+  --color=fg:#ebdbb2,fg+:#fbf1c7,bg+:#3c3836,hl:#fabd2f,hl+:#fabd2f \
+  --color=info:#83a598,prompt:#b8bb26,pointer:#fe8019,marker:#fe8019 \
+  --color=spinner:#fabd2f,header:#928374,border:#665c54 \
   --bind=tab:accept
 
 # zsh-completions (only where the plugin is installed)
@@ -101,12 +101,10 @@ fi
 # ========================================
 rg-fzf() {
   local query="${1:-}"
-  local bat_bin="${_bat:-bat}"
-  command -v batcat >/dev/null 2>&1 && bat_bin="batcat"
   rg --color=always --line-number --no-heading --smart-case "${query}" |
     fzf --ansi \
         --delimiter ':' \
-        --preview "$bat_bin --style=numbers --color=always --highlight-line {2} {1}" \
+        --preview "$_bat --style=numbers --color=always --highlight-line {2} {1}" \
         --preview-window 'right:60%:+{2}-/2' \
         --bind "enter:become(${EDITOR:-vim} {1} +{2})"
 }
@@ -156,10 +154,25 @@ setopt sharehistory
 setopt hist_ignore_space
 setopt hist_ignore_all_dups
 setopt hist_save_no_dups
-setopt hist_ignore_dups
 setopt hist_find_no_dups
+setopt EXTENDED_HISTORY
+setopt HIST_VERIFY
+setopt HIST_REDUCE_BLANKS
+setopt INTERACTIVE_COMMENTS
 setopt EXTENDED_GLOB
 setopt NO_BEEP
+
+# Up/Down search history for lines starting with what is already typed
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+for _key in '^[[A' '^[OA' "${terminfo[kcuu1]}"; do
+  [[ -n "$_key" ]] && bindkey "$_key" up-line-or-beginning-search
+done
+for _key in '^[[B' '^[OB' "${terminfo[kcud1]}"; do
+  [[ -n "$_key" ]] && bindkey "$_key" down-line-or-beginning-search
+done
+unset _key
 
 # ========================================
 # Zoxide
@@ -183,7 +196,7 @@ function y() {
   trap 'rm -f -- "$tmp"' EXIT INT TERM
   command yazi "$@" --cwd-file="$tmp"
   IFS= read -r -d '' cwd < "$tmp"
-  [[ "$cwd" != "$PWD" && -d "$cwd" ]] && builtin cd -- "$cwd"
+  [[ -n "$cwd" && "$cwd" != "$PWD" && -d "$cwd" ]] && builtin cd -- "$cwd"
   rm -f -- "$tmp"
   trap - EXIT INT TERM
 }

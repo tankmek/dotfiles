@@ -77,6 +77,8 @@ endif
 " ===================================
 " Plugin Manager
 " ===================================
+" Skipped when vim-plug is missing, so Vim starts cleanly on a fresh host
+if !empty(globpath(&runtimepath, 'autoload/plug.vim'))
 call plug#begin('~/.vim/plugged')
   Plug 'itchyny/lightline.vim'
   Plug 'unblevable/quick-scope'
@@ -89,6 +91,7 @@ call plug#begin('~/.vim/plugged')
   Plug 'tpope/vim-fugitive' 
   Plug 'airblade/vim-gitgutter'
 call plug#end()
+endif
 
 " ===================================
 " Lightline Statusline
@@ -123,10 +126,10 @@ if has("autocmd") && !has("gui_running")
   augroup END
 
   function! s:apply_colorscheme_fixes() abort
-    if g:colors_name ==# 'gruvbox'
+    if get(g:, 'colors_name', '') ==# 'gruvbox'
       highlight Normal ctermfg=223 guifg=#ebdbb2 ctermbg=NONE guibg=NONE
       highlight Comment cterm=italic gui=italic guifg=#928374 ctermfg=244
-    elseif g:colors_name ==# 'onedark'
+    elseif get(g:, 'colors_name', '') ==# 'onedark'
       if exists('*onedark#set_highlight')
         let s:onedark_fg_color = { "gui": "#ABB2BF", "cterm": "145", "cterm16": "7" }
         call onedark#set_highlight("Normal", { "fg": s:onedark_fg_color })
@@ -141,7 +144,7 @@ endif
 
 " Set your default theme
 let g:gruvbox_contrast_dark = 'hard'
-colorscheme gruvbox
+silent! colorscheme gruvbox   " no error before :PlugInstall has run
 
 " ===================================
 " Persistent Undo / Backup / Swap
@@ -173,11 +176,11 @@ endif
 " Autocommands
 " ===================================
 
-" Restore cursor to last position
+" Restore cursor to last position (not in commit messages)
 augroup JumpCursorOnEdit
   autocmd!
   autocmd BufReadPost *
-    \ if line("'\"") > 0 && line("'\"") <= line("$") |
+    \ if line("'\"") > 0 && line("'\"") <= line("$") && &ft !~# 'commit' |
     \   execute "normal! g`\"" |
     \ endif
 augroup END
@@ -198,7 +201,10 @@ augroup END
 
 " Highlight cursorline differently based on background
 function! UpdateCursorLineHighlight()
-  if &background == "dark"
+  if get(g:, 'colors_name', '') ==# 'gruvbox' && &background == "dark"
+    " gruvbox bg1
+    highlight CursorLine cterm=NONE ctermbg=237 ctermfg=NONE guibg=#3c3836 guifg=NONE
+  elseif &background == "dark"
     highlight CursorLine cterm=NONE ctermbg=236 ctermfg=NONE guibg=#2c2f33 guifg=NONE
   else
     highlight CursorLine cterm=NONE ctermbg=254 ctermfg=NONE guibg=#dcdcdc guifg=NONE
