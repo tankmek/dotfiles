@@ -24,8 +24,7 @@ if 'gruvbox_patina' in vd.themes:
 # ── Display options ──────────────────────────────────────────────────────
 options.disp_date_fmt = '%Y-%m-%d %H:%M:%S'
 options.disp_float_fmt = '{:,.0f}'    # thousands separators (byte counts, event IDs)
-options.quitguard = True              # confirm before quit during investigations
-options.max_rows = 10000  # Only load first 10k rows initially (press 'gL' to load all)
+options.quitguard = True              # confirm before quitting a modified sheet
 
 # ── Clipboard integration (only when inside tmux) ────────────────────────
 if os.environ.get('TMUX'):
