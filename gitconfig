@@ -86,12 +86,9 @@
 [url "git@github.com:"]
     pushInsteadOf = https://github.com/
 
-# OS-specific settings (credential helpers, etc.)
+# macOS keychain credential helper
 [includeIf "gitdir:/Users/"]
     path = ~/.gitconfig-macos
-
-[includeIf "gitdir:/home/"]
-    path = ~/.gitconfig-linux
 
 # Optional work overlay, never tracked here. Loaded last so it can override
 # anything above, such as [user] or a remote insteadOf. Git skips it when missing.

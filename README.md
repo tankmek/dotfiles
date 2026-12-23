@@ -19,7 +19,7 @@ separate private overlay repository (see [Work overlay](#work-overlay)).
 | `ripgrep/` | Ripgrep config |
 | `bin/` | Utility scripts (archive extractor, color test, password generator) |
 | `gitconfig` | Git config (delta pager, HTTPS fetch and SSH push for GitHub, ff-only) |
-| `gitconfig-macos`, `gitconfig-linux` | Per-OS credential helpers |
+| `gitconfig-macos` | macOS keychain credential helper |
 | `gpg.conf` | GPG agent settings |
 | `Brewfile` | Homebrew packages |
 | `.githooks/` | Pre-commit leak guard |

@@ -48,7 +48,6 @@ LINKS = {
 }
 OS_LINKS = {
     "darwin": {"gitconfig-macos": HOME / ".gitconfig-macos"},
-    "linux": {"gitconfig-linux": HOME / ".gitconfig-linux"},
 }
 
 
