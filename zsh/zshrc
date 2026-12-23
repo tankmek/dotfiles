@@ -140,11 +140,6 @@ check_and_set_pyenv() {
 }
 alias set_pyenv='check_and_set_pyenv'
 
-# List directory on cd (interactive shells only, and only where eza exists)
-if command -v eza >/dev/null 2>&1; then
-  chpwd() { [[ -o interactive ]] && eza --icons --group-directories-first --git-ignore }
-fi
-
 # ========================================
 # Autosuggestions
 # ========================================
