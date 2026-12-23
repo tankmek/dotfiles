@@ -15,7 +15,7 @@ separate private overlay repository (see [Work overlay](#work-overlay)).
 | `tmux/` | Tmux config with TPM and powerkit |
 | `ghostty/` | Ghostty terminal config |
 | `yazi/` | Yazi file manager config (plugins are installed from `package.toml`) |
-| `visidata/` | VisiData config and plugins (DFIR helpers, gruvbox themes) |
+| `visidata/` | VisiData config and plugins (gruvbox themes, HTML unescape) |
 | `ripgrep/` | Ripgrep config |
 | `bin/` | Utility scripts (archive extractor, color test, password generator) |
 | `gitconfig` | Git config (delta pager, HTTPS fetch and SSH push for GitHub, ff-only) |

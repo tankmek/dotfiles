@@ -7,7 +7,6 @@ if _plugins not in sys.path:
     sys.path.insert(0, _plugins)
 
 import gruvbox_themes
-import dfir
 import vd_utils
 
 options.theme = "gruvbox_patina"
