@@ -1,15 +1,25 @@
-import sys, os
-from visidata import vd, BaseSheet
+import importlib, os, sys
+from visidata import vd
 
-# ── Themes & plugins ────────────────────────────────────────────────────
+# ── Plugins ──────────────────────────────────────────────────────────────
+# Every *.py file in ~/.visidata/plugins is loaded, in name order. Shared
+# plugins are linked there from this repository; a work machine adds its own
+# next to them, named m_*.py. A plugin that fails is reported, not fatal.
 _plugins = os.path.join(os.path.expanduser('~/.visidata'), 'plugins')
 if _plugins not in sys.path:
     sys.path.insert(0, _plugins)
 
-import gruvbox_themes
-import vd_utils
+if os.path.isdir(_plugins):
+    for _name in sorted(os.listdir(_plugins)):
+        if _name.endswith('.py') and not _name.startswith('_'):
+            try:
+                importlib.import_module(_name[:-3])
+            except Exception as _err:
+                vd.warning(f'plugin {_name} not loaded: {_err}')
 
-options.theme = "gruvbox_patina"
+# ── Theme ────────────────────────────────────────────────────────────────
+if 'gruvbox_patina' in vd.themes:
+    options.theme = 'gruvbox_patina'
 
 # ── Display options ──────────────────────────────────────────────────────
 options.disp_date_fmt = '%Y-%m-%d %H:%M:%S'
@@ -22,7 +32,7 @@ if os.environ.get('TMUX'):
     options.clipboard_copy_cmd = 'tmux load-buffer -w -'
     options.clipboard_paste_cmd = 'tmux save-buffer -'
 
-# ── Optional Work Overlay ────────────────────────────────────────────────
+# ── Optional work settings (options only; work plugins load above) ───────
 _work_rc = os.path.expanduser('~/.visidatarc.work')
 if os.path.isfile(_work_rc):
     with open(_work_rc) as _f:

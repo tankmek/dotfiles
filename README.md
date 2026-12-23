@@ -15,7 +15,7 @@ separate private overlay repository (see [Work overlay](#work-overlay)).
 | `tmux/` | Tmux config with TPM and powerkit |
 | `ghostty/` | Ghostty terminal config |
 | `yazi/` | Yazi file manager config (plugins are installed from `package.toml`) |
-| `visidata/` | VisiData config and plugins (gruvbox themes, HTML unescape) |
+| `visidata/` | VisiData config and plugins (gruvbox themes, HTML unescape); see below |
 | `ripgrep/` | Ripgrep config |
 | `bin/` | Utility scripts (archive extractor, color test, password generator) |
 | `gitconfig` | Git config (delta pager, HTTPS fetch and SSH push for GitHub, ff-only) |
@@ -55,8 +55,13 @@ repository never links them; it only reads these optional files when they exist:
 | `~/.gitconfig.work` | `gitconfig` | Last, so it can override `[user]` and URLs |
 | `~/.tmux.work.conf` | `tmux.conf` | Before TPM starts (plugin options) |
 | `~/.tmux.work.post.conf` | `tmux.conf` | After TPM |
-| `~/.visidatarc.work` | `visidatarc` | Last |
-| `~/.visidata/plugins/*` | `visidatarc` imports | A real folder, so both repositories can add plugins |
+| `~/.visidata/plugins/m_*.py` | `visidatarc` | With the shared plugins; every `*.py` there is loaded |
+| `~/.visidatarc.work` | `visidatarc` | Last, for options |
+
+VisiData needs no import lines: `visidatarc` loads every `*.py` file in
+`~/.visidata/plugins`, which is a real folder holding links from both repositories. To add
+a work plugin, link an `m_*.py` file into it. A plugin that fails to load shows a warning
+and the rest still load. Themes are plain files in this repository, not a submodule.
 
 Nothing breaks when a file is missing, which is the normal state on a personal machine.
 
