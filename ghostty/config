@@ -10,7 +10,8 @@ font-size = 12
 
 # Aesthetics
 background-opacity = 1.0
-macos-titlebar-style = tabs
+# No title bar: tmux shows the status line; Ghostty tabs by keyboard (cmd+1..9)
+macos-titlebar-style = hidden
 window-padding-x = 12
 window-padding-y = 4
 
