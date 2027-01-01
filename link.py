@@ -25,6 +25,8 @@ identical to the repository's copy is replaced by a link, because nothing is los
 --prune removes only symlinks that point into this repository, never a real file.
 """
 
+from __future__ import annotations
+
 import argparse
 import filecmp
 import os
