@@ -33,9 +33,15 @@ python3 ~/dotfiles/link.py --apply    # create the links, turn on the leak guard
 ya pkg install                           # optional: yazi plugins from package.toml
 ```
 
+A config is linked only when its program is installed on that machine, so a server
+without Ghostty, yazi or VisiData gets none of their files; they show as `skipped`.
+Install the program later and run `link.py --apply` again. `--prune` removes this
+repository's links for programs that are no longer installed, and `--all` links
+everything regardless.
+
 `link.py` never replaces a file that differs from the copy here; it reports it as
 `BLOCKED` so you can move it aside. Check the result by running it again: every line
-should read `ok`.
+should read `ok` or `skipped`.
 
 ## Work overlay
 

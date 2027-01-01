@@ -3,8 +3,14 @@
 
 Run with no arguments to see what would happen. Run with --apply to create the links.
 
-    link.py            # dry run
-    link.py --apply    # create links, turn on the pre-commit leak guard
+    link.py                    # dry run
+    link.py --apply            # create links, turn on the pre-commit leak guard
+    link.py --apply --prune    # also remove links for programs that are not installed
+    link.py --all              # plan every link, installed or not
+
+A config is linked only when its program is installed on this machine, so a server
+without Ghostty or yazi gets no Ghostty or yazi files. Install the program later, run
+this again, and its config is linked then.
 
 Only files from this repository are linked. Work files come from a separate private
 repository that installs itself; this repository only reads the optional files it
@@ -16,11 +22,13 @@ folder so that plugins from the work repository can sit next to them.
 An existing file that differs from the repository's copy is never replaced; it is reported
 as blocked so the owner can decide what to do with it. A regular file whose content is
 identical to the repository's copy is replaced by a link, because nothing is lost.
+--prune removes only symlinks that point into this repository, never a real file.
 """
 
 import argparse
 import filecmp
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,6 +58,44 @@ OS_LINKS = {
     "darwin": {"gitconfig-macos": HOME / ".gitconfig-macos"},
 }
 
+# First part of a repository path -> (program name, commands that prove it is installed,
+# other paths that prove it). A path with no entry here is always linked.
+NEEDS = {
+    "zsh": ("zsh", ["zsh"], []),
+    "gitconfig": ("git", ["git"], []),
+    "gitconfig-macos": ("git", ["git"], []),
+    "tmux": ("tmux", ["tmux"], []),
+    "vim": ("vim", ["vim"], []),
+    "ghostty": ("Ghostty", ["ghostty"], [Path("/Applications/Ghostty.app")]),
+    "ripgrep": ("ripgrep", ["rg"], []),
+    "visidata": ("VisiData", ["vd"], []),
+    "yazi": ("yazi", ["yazi"], []),
+}
+
+# Also searched for commands, because on a fresh machine this script runs before the
+# zsh files that put these folders on PATH are linked.
+EXTRA_BIN_DIRS = [
+    HOME / ".local" / "bin",
+    HOME / "bin",
+    HOME / ".cargo" / "bin",
+    Path("/opt/homebrew/bin"),
+    Path("/usr/local/bin"),
+]
+
+
+def missing_program(source: str) -> str | None:
+    """Return the name of the program this repository path needs if it is not installed."""
+    need = NEEDS.get(source.split("/")[0])
+    if need is None:
+        return None
+    name, commands, paths = need
+    search = os.pathsep.join([os.environ.get("PATH", ""), *map(str, EXTRA_BIN_DIRS)])
+    if any(shutil.which(command, path=search) for command in commands):
+        return None
+    if any(path.exists() for path in paths):
+        return None
+    return name
+
 
 def planned_links() -> list[tuple[Path, Path]]:
     """Return (link, target) pairs for every file this repository provides."""
@@ -78,6 +124,28 @@ def link_state(link: Path, target: Path) -> str:
     return "blocked"
 
 
+def handle_unneeded(link: Path, target: Path, program: str, apply: bool, prune: bool) -> None:
+    """Report a link whose program is not installed, and remove it when pruning."""
+    ours = link.is_symlink() and link.resolve() == target.resolve()
+    if not ours:
+        print(f"skipped  {link} ({program} is not installed)")
+    elif prune and apply:
+        link.unlink()
+        for folder in (link.parent, link.parent.parent):
+            # Folders this script made for the link; rmdir refuses one that is not empty.
+            if folder in (HOME, CONFIG, ZSH_CUSTOM):
+                break
+            try:
+                folder.rmdir()
+            except OSError:
+                break
+        print(f"removed  {link} ({program} is not installed)")
+    elif prune:
+        print(f"would remove {link} ({program} is not installed)")
+    else:
+        print(f"unneeded {link} ({program} is not installed; --prune removes the link)")
+
+
 def enable_hooks(apply: bool) -> None:
     """Point this clone at the tracked hooks so the pre-commit leak guard runs."""
     current = subprocess.run(
@@ -102,10 +170,24 @@ def main() -> int:
     """Report or create the links; return 1 if anything is blocked."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--apply", action="store_true", help="create the links")
+    parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="remove this repository's links for programs that are not installed",
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="link every config, whether or not its program is installed",
+    )
     args = parser.parse_args()
 
     blocked = 0
     for link, target in planned_links():
+        program = None if args.all else missing_program(str(target.relative_to(REPO)))
+        if program:
+            handle_unneeded(link, target, program, args.apply, args.prune)
+            continue
         state = link_state(link, target)
         if state == "blocked":
             blocked += 1
